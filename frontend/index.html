@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MicroShop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #0a0c10;
+    --surface: #111318;
+    --border:  #1e2230;
+    --border2: #2a2f40;
+    --accent:  #4f8ef7;
+    --accent2: #7c5cfc;
+    --green:   #34d399;
+    --red:     #f87171;
+    --amber:   #fbbf24;
+    --text:    #e8eaf0;
+    --muted:   #6b7280;
+    --faint:   #1a1e28;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── Auth Gate ── */
+  #auth-gate {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse 60% 50% at 50% 0%, #1a1f35 0%, var(--bg) 70%);
+  }
+  .auth-box {
+    width: 420px; background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 16px; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.6);
+  }
+  .auth-logo { padding: 32px 32px 0; text-align: center; }
+  .auth-logo .logo-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 12px;
+  }
+  .auth-logo h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.02em; }
+  .auth-logo p  { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+  .auth-tabs {
+    display: flex; margin: 24px 32px 0; background: var(--faint);
+    border-radius: 8px; padding: 3px;
+  }
+  .auth-tab {
+    flex: 1; padding: 8px; border: none; background: none; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: .88rem; font-weight: 500;
+    border-radius: 6px; cursor: pointer; transition: all .18s;
+  }
+  .auth-tab.active { background: var(--border2); color: var(--text); }
+  .auth-form { padding: 24px 32px 32px; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: .78rem; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%; background: var(--faint); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 10px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: .92rem; transition: border-color .18s;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); }
+  .field input::placeholder { color: #3a3f52; }
+  .btn-full {
+    width: 100%; padding: 11px; border: none; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; font-family: 'DM Sans', sans-serif; font-size: .95rem;
+    font-weight: 600; cursor: pointer; margin-top: 6px; transition: opacity .18s;
+  }
+  .btn-full:hover { opacity: .88; }
+  .auth-msg { margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: .85rem; display: none; }
+  .auth-msg.ok  { background: #062018; border: 1px solid #134d2d; color: var(--green); display: block; }
+  .auth-msg.err { background: #1a0707; border: 1px solid #5c1a1a; color: var(--red);   display: block; }
+
+  /* ── App Shell ── */
+  #app { display: none; flex-direction: column; min-height: 100vh; }
+  #app.visible { display: flex; }
+  header {
+    height: 56px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 24px; gap: 16px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-logo { display: flex; align-items: center; gap: 9px; }
+  .header-logo .dot {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .header-logo span { font-weight: 600; font-size: .95rem; }
+  nav { display: flex; gap: 2px; margin-left: 20px; }
+  .nav-btn {
+    padding: 6px 13px; border: none; background: none; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: .85rem; font-weight: 500;
+    border-radius: 6px; cursor: pointer; transition: all .15s;
+  }
+  .nav-btn:hover { background: var(--faint); color: var(--text); }
+  .nav-btn.active { background: var(--faint); color: var(--accent); }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .user-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--faint); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px 4px 6px;
+  }
+  .user-pill .avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: white;
+  }
+  .user-pill span { font-size: .82rem; font-weight: 500; }
+  .btn-logout {
+    padding: 5px 12px; background: none; border: 1px solid var(--border2);
+    border-radius: 6px; color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: .8rem; cursor: pointer; transition: all .15s;
+  }
+  .btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+  /* ── Main ── */
+  main { flex: 1; padding: 28px 32px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+  h2 { font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em; margin-bottom: 20px; }
+
+  /* ── Cards ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card + .card, .card + .grid-2, .grid-2 + .card { margin-top: 16px; }
+  .card h3 {
+    font-size: .78rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .07em; margin-bottom: 16px;
+  }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .card-header h3 { margin-bottom: 0; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ── Service status ── */
+  .service-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .svc-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px; display: flex; align-items: center; gap: 12px;
+  }
+  .svc-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .svc-dot.up       { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .svc-dot.down     { background: var(--red);   box-shadow: 0 0 8px var(--red); }
+  .svc-dot.checking { background: var(--amber); }
+  .svc-info .name   { font-size: .9rem; font-weight: 500; }
+  .svc-info .s-label { font-size: .77rem; margin-top: 2px; }
+  .s-label.up       { color: var(--green); }
+  .s-label.down     { color: var(--red); }
+  .s-label.checking { color: var(--amber); }
+
+  /* ── Stats ── */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .stat-card .val { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; margin-bottom: 3px; }
+  .stat-card .lbl { font-size: .78rem; color: var(--muted); }
+  .c-blue   { color: var(--accent); }
+  .c-purple { color: var(--accent2); }
+  .c-green  { color: var(--green); }
+  .c-amber  { color: var(--amber); }
+
+  /* ── Forms ── */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label {
+    display: block; font-size: .78rem; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px;
+  }
+  .form-group input, .form-group select {
+    width: 100%; background: var(--faint); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 9px 12px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: .9rem; transition: border-color .15s;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent); }
+  .form-group input::placeholder { color: #2e3448; }
+  .btn {
+    padding: 9px 18px; border: none; border-radius: 8px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: .88rem; font-weight: 600; transition: all .15s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #6fa0ff; }
+  .btn-ghost { background: var(--faint); border: 1px solid var(--border2); color: var(--muted); }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-sm { padding: 5px 12px; font-size: .8rem; }
+
+  /* ── Toast ── */
+  .toast { padding: 9px 14px; border-radius: 8px; font-size: .85rem; margin-bottom: 14px; display: none; }
+  .toast.ok  { background: #062018; border: 1px solid #134d2d; color: var(--green); display: block; }
+  .toast.err { background: #1a0707; border: 1px solid #5c1a1a; color: var(--red);   display: block; }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left; padding: 10px 12px; font-size: .75rem; font-weight: 600;
+    color: var(--muted); text-transform: uppercase; letter-spacing: .06em;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td { padding: 11px 12px; font-size: .88rem; border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--faint); }
+  .empty-row td { text-align: center; color: var(--muted); padding: 32px; }
+
+  /* ── Badges ── */
+  .badge { display: inline-flex; padding: 2px 9px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+  .b-pending   { background: #2a1a00; color: var(--amber); }
+  .b-confirmed { background: #062018; color: var(--green); }
+  .b-shipped   { background: #061828; color: var(--accent); }
+  .b-cancelled { background: #1a0707; color: var(--red); }
+
+  .hint { font-size: .78rem; color: var(--muted); margin-top: 10px; }
+  .hint span { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ═══════ AUTH GATE ═══════ -->
+<div id="auth-gate">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="logo-icon">🛍</div>
+      <h1>MicroShop</h1>
+      <p>Sign in to access the platform</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab"        id="tab-reg"   onclick="switchTab('reg')">Register</button>
+    </div>
+
+    <!-- Login -->
+    <div class="auth-form" id="form-login">
+      <div id="login-msg"></div>
+      <div class="field"><label>Username</label>
+        <input id="l-user" placeholder="your_username" autocomplete="username"
+               onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="field"><label>Password</label>
+        <input id="l-pass" type="password" placeholder="••••••••"
+               onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn-full" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <!-- Register -->
+    <div class="auth-form" id="form-reg" style="display:none">
+      <div id="reg-msg"></div>
+      <div class="field"><label>Username</label>
+        <input id="r-user" placeholder="your_username"></div>
+      <div class="field"><label>Email</label>
+        <input id="r-email" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label>
+        <input id="r-pass" type="password" placeholder="••••••••"></div>
+      <button class="btn-full" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ APP ═══════ -->
+<div id="app">
+  <header>
+    <div class="header-logo">
+      <div class="dot">🛍</div>
+      <span>MicroShop</span>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="showPage('health')">Status</button>
+      <button class="nav-btn"        onclick="showPage('products')">Products</button>
+      <button class="nav-btn"        onclick="showPage('orders')">Orders</button>
+      <button class="nav-btn"        onclick="showPage('users')">Users</button>
+    </nav>
+    <div class="header-right">
+      <div class="user-pill">
+        <div class="avatar" id="user-avatar">?</div>
+        <span id="user-name">—</span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Log out</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Status -->
+    <div id="page-health" class="page active">
+      <h2>Service Status</h2>
+      <div class="service-grid" id="statusGrid"></div>
+      <div class="stats">
+        <div class="stat-card"><div class="val c-blue"   id="st-products">—</div><div class="lbl">Products</div></div>
+        <div class="stat-card"><div class="val c-purple" id="st-orders">—</div><div class="lbl">Orders</div></div>
+        <div class="stat-card"><div class="val c-green"  id="st-users">—</div><div class="lbl">Profiles</div></div>
+        <div class="stat-card"><div class="val c-amber"  id="st-up">—/4</div><div class="lbl">Services Up</div></div>
+      </div>
+    </div>
+
+    <!-- Products -->
+    <div id="page-products" class="page">
+      <h2>Product Catalog</h2>
+      <div class="grid-2" style="align-items:start">
+        <div class="card">
+          <h3>Add Product</h3>
+          <div id="prod-toast"></div>
+          <div class="form-row">
+            <div class="form-group"><label>Name</label><input id="p-name" placeholder="Product name"></div>
+            <div class="form-group"><label>Category</label><input id="p-cat" placeholder="Electronics"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Price ($)</label><input id="p-price" type="number" step="0.01" placeholder="29.99"></div>
+            <div class="form-group"><label>Stock</label><input id="p-stock" type="number" placeholder="100"></div>
+          </div>
+          <div class="form-group"><label>Description</label><input id="p-desc" placeholder="Short description..."></div>
+          <button class="btn btn-primary" onclick="addProduct()">Add Product</button>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>All Products</h3>
+            <button class="btn btn-ghost btn-sm" onclick="loadProducts()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th></tr></thead>
+              <tbody id="prod-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders -->
+    <div id="page-orders" class="page">
+      <h2>Orders</h2>
+      <div class="grid-2" style="align-items:start">
+        <div class="card">
+          <h3>Place Order</h3>
+          <div id="order-toast"></div>
+          <div class="form-row">
+            <div class="form-group"><label>Product ID</label><input id="o-pid" type="number" placeholder="1"></div>
+            <div class="form-group"><label>Quantity</label><input id="o-qty" type="number" placeholder="2"></div>
+          </div>
+          <div class="form-group"><label>Total Price ($)</label><input id="o-total" type="number" step="0.01" placeholder="59.98"></div>
+          <button class="btn btn-primary" onclick="createOrder()">Place Order</button>
+          <p class="hint">Ordering as: <span id="order-as">—</span></p>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>My Orders</h3>
+            <button class="btn btn-ghost btn-sm" onclick="loadOrders()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Product</th><th>Qty</th><th>Total</th><th>Status</th></tr></thead>
+              <tbody id="order-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="page-users" class="page">
+      <h2>User Profiles</h2>
+      <div class="grid-2" style="align-items:start">
+        <div class="card">
+          <h3>My Profile</h3>
+          <div id="user-toast"></div>
+          <div class="form-row">
+            <div class="form-group"><label>Full Name</label><input id="u-name" placeholder="John Doe"></div>
+            <div class="form-group"><label>Phone</label><input id="u-phone" placeholder="+7 777 000 00 00"></div>
+          </div>
+          <div class="form-group"><label>Address</label><input id="u-addr" placeholder="Astana, Mangilik El 1"></div>
+          <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>All Profiles</h3>
+            <button class="btn btn-ghost btn-sm" onclick="loadUsers()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Username</th><th>Full Name</th><th>Phone</th></tr></thead>
+              <tbody id="user-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── State (in-memory, intentionally NOT localStorage) ───────────────────────
+const state = { token: null, userId: null, username: null };
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+function setUser(token, userId, username) {
+  state.token    = token;
+  state.userId   = userId;
+  state.username = username;
+  document.getElementById('user-name').textContent   = username;
+  document.getElementById('user-avatar').textContent = username[0].toUpperCase();
+  document.getElementById('order-as').textContent    = `${username} (ID: ${userId})`;
+  document.getElementById('auth-gate').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  showPage('health');
+  checkHealth();
+}
+
+function doLogout() {
+  state.token = state.userId = state.username = null;
+  document.getElementById('auth-gate').style.display = 'flex';
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('l-user').value = '';
+  document.getElementById('l-pass').value = '';
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-reg').classList.toggle('active',   tab === 'reg');
+  document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('form-reg').style.display   = tab === 'reg'   ? 'block' : 'none';
+  document.getElementById('login-msg').innerHTML = '';
+  document.getElementById('reg-msg').innerHTML   = '';
+}
+
+function authMsg(id, msg, type) {
+  document.getElementById(id).innerHTML = `<div class="auth-msg ${type}">${msg}</div>`;
+}
+
+async function doLogin() {
+  const username = document.getElementById('l-user').value.trim();
+  const password = document.getElementById('l-pass').value;
+  if (!username || !password) return authMsg('login-msg', 'Fill in both fields.', 'err');
+  try {
+    const r = await fetch('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const d = await r.json();
+    if (d.success) setUser(d.token, d.userId, d.username);
+    else authMsg('login-msg', d.error || 'Invalid credentials.', 'err');
+  } catch { authMsg('login-msg', 'Cannot reach auth service.', 'err'); }
+}
+
+async function doRegister() {
+  const username = document.getElementById('r-user').value.trim();
+  const email    = document.getElementById('r-email').value.trim();
+  const password = document.getElementById('r-pass').value;
+  if (!username || !email || !password) return authMsg('reg-msg', 'All fields are required.', 'err');
+  try {
+    const r = await fetch('/api/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password })
+    });
+    const d = await r.json();
+    if (d.success) {
+      authMsg('reg-msg', '✓ Account created — signing you in…', 'ok');
+      setTimeout(() => {
+        document.getElementById('l-user').value = username;
+        document.getElementById('l-pass').value = password;
+        switchTab('login');
+        doLogin();
+      }, 900);
+    } else authMsg('reg-msg', d.error || 'Registration failed.', 'err');
+  } catch { authMsg('reg-msg', 'Cannot reach auth service.', 'err'); }
+}
+
+// ─── Navigation ───────────────────────────────────────────────────────────────
+const PAGE_NAMES = ['health', 'products', 'orders', 'users'];
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach((b, i) =>
+    b.classList.toggle('active', PAGE_NAMES[i] === id));
+  document.getElementById(`page-${id}`).classList.add('active');
+  if (id === 'products') loadProducts();
+  if (id === 'orders')   loadOrders();
+  if (id === 'users')    loadUsers();
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function toast(id, msg, type) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<div class="toast ${type}">${msg}</div>`;
+  setTimeout(() => el.innerHTML = '', 3500);
+}
+
+// ─── Health / Status ──────────────────────────────────────────────────────────
+const SVCS = [
+  { name: 'Auth Service',    url: '/api/auth/health',     job: 'auth' },
+  { name: 'Product Service', url: '/api/products/health', job: 'product' },
+  { name: 'Order Service',   url: '/api/orders/health',   job: 'order' },
+  { name: 'User Service',    url: '/api/users/health',    job: 'user' },
+];
+
+async function checkHealth() {
+  const grid = document.getElementById('statusGrid');
+  grid.innerHTML = SVCS.map(s => `
+    <div class="svc-card">
+      <div class="svc-dot checking" id="dot-${s.job}"></div>
+      <div class="svc-info">
+        <div class="name">${s.name}</div>
+        <div class="s-label checking" id="lbl-${s.job}">Checking…</div>
+      </div>
+    </div>`).join('');
+
+  let upCount = 0;
+  await Promise.all(SVCS.map(async svc => {
+    try {
+      const ok = (await fetch(svc.url)).ok;
+      document.getElementById(`dot-${svc.job}`).className = `svc-dot ${ok ? 'up' : 'down'}`;
+      const lbl = document.getElementById(`lbl-${svc.job}`);
+      lbl.className = `s-label ${ok ? 'up' : 'down'}`;
+      lbl.textContent = ok ? 'Operational' : 'Down';
+      if (ok) upCount++;
+    } catch {
+      document.getElementById(`dot-${svc.job}`).className = 'svc-dot down';
+      const lbl = document.getElementById(`lbl-${svc.job}`);
+      lbl.className = 's-label down';
+      lbl.textContent = 'Unreachable';
+    }
+  }));
+  document.getElementById('st-up').textContent = `${upCount}/4`;
+
+  try {
+    const [p, o, u] = await Promise.all([
+      fetch('/api/products').then(r => r.json()),
+      fetch('/api/orders').then(r => r.json()),
+      fetch('/api/users').then(r => r.json()),
+    ]);
+    document.getElementById('st-products').textContent = Array.isArray(p) ? p.length : '?';
+    document.getElementById('st-orders').textContent   = Array.isArray(o) ? o.length : '?';
+    document.getElementById('st-users').textContent    = Array.isArray(u) ? u.length : '?';
+  } catch {}
+}
+
+// ─── Products ─────────────────────────────────────────────────────────────────
+async function loadProducts() {
+  try {
+    const data = await fetch('/api/products').then(r => r.json());
+    const tb = document.getElementById('prod-table');
+    if (!data.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="5">No products yet</td></tr>'; return; }
+    tb.innerHTML = data.map(p => `<tr>
+      <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.8rem">${p.id}</td>
+      <td style="font-weight:500">${p.name}</td>
+      <td>${p.category || '—'}</td>
+      <td style="font-family:'DM Mono',monospace">$${Number(p.price).toFixed(2)}</td>
+      <td>${p.stock}</td></tr>`).join('');
+  } catch {
+    document.getElementById('prod-table').innerHTML = '<tr class="empty-row"><td colspan="5">Service unavailable</td></tr>';
+  }
+}
+
+async function addProduct() {
+  const body = {
+    name:        document.getElementById('p-name').value.trim(),
+    category:    document.getElementById('p-cat').value.trim(),
+    price:       parseFloat(document.getElementById('p-price').value),
+    stock:       parseInt(document.getElementById('p-stock').value) || 0,
+    description: document.getElementById('p-desc').value.trim(),
+  };
+  if (!body.name || isNaN(body.price)) return toast('prod-toast', 'Name and Price are required.', 'err');
+  try {
+    const d = await fetch('/api/products', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }).then(r => r.json());
+    if (d.id) {
+      toast('prod-toast', `✓ "${d.name}" added (ID: ${d.id})`, 'ok');
+      ['p-name','p-cat','p-price','p-stock','p-desc'].forEach(id => document.getElementById(id).value = '');
+      loadProducts();
+    } else toast('prod-toast', 'Error saving product.', 'err');
+  } catch { toast('prod-toast', 'Service unavailable.', 'err'); }
+}
+
+// ─── Orders ───────────────────────────────────────────────────────────────────
+async function loadOrders() {
+  try {
+    // Only show current user's orders
+    const data = await fetch(`/api/orders?userId=${state.userId}`).then(r => r.json());
+    const tb = document.getElementById('order-table');
+    if (!data.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="5">No orders yet</td></tr>'; return; }
+    const bc = s => ({ PENDING:'b-pending', CONFIRMED:'b-confirmed', SHIPPED:'b-shipped', CANCELLED:'b-cancelled' }[s] || 'b-pending');
+    tb.innerHTML = data.map(o => `<tr>
+      <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.8rem">${o.id}</td>
+      <td>${o.productId}</td>
+      <td>${o.quantity}</td>
+      <td style="font-family:'DM Mono',monospace">$${Number(o.totalPrice).toFixed(2)}</td>
+      <td><span class="badge ${bc(o.status)}">${o.status}</span></td></tr>`).join('');
+  } catch {
+    document.getElementById('order-table').innerHTML = '<tr class="empty-row"><td colspan="5">Service unavailable</td></tr>';
+  }
+}
+
+async function createOrder() {
+  const productId  = parseInt(document.getElementById('o-pid').value);
+  const quantity   = parseInt(document.getElementById('o-qty').value);
+  const totalPrice = parseFloat(document.getElementById('o-total').value);
+  if (isNaN(productId) || isNaN(quantity) || isNaN(totalPrice))
+    return toast('order-toast', 'Fill in all order fields.', 'err');
+  try {
+    const d = await fetch('/api/orders', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: state.userId, productId, quantity, totalPrice })
+    }).then(r => r.json());
+    if (d.id) {
+      toast('order-toast', `✓ Order #${d.id} placed successfully!`, 'ok');
+      ['o-pid','o-qty','o-total'].forEach(id => document.getElementById(id).value = '');
+      loadOrders();
+    } else toast('order-toast', 'Error placing order.', 'err');
+  } catch { toast('order-toast', 'Service unavailable.', 'err'); }
+}
+
+// ─── Users ────────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  try {
+    const data = await fetch('/api/users').then(r => r.json());
+    const tb = document.getElementById('user-table');
+    if (!data.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="4">No profiles yet</td></tr>'; return; }
+    tb.innerHTML = data.map(u => `<tr>
+      <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.8rem">${u.userId}</td>
+      <td style="font-weight:500">${u.username}</td>
+      <td>${u.fullName || '—'}</td>
+      <td>${u.phone || '—'}</td></tr>`).join('');
+    // Pre-fill my profile fields if profile exists
+    const me = data.find(u => u.userId == state.userId);
+    if (me) {
+      document.getElementById('u-name').value  = me.fullName || '';
+      document.getElementById('u-phone').value = me.phone    || '';
+      document.getElementById('u-addr').value  = me.address  || '';
+    }
+  } catch {
+    document.getElementById('user-table').innerHTML = '<tr class="empty-row"><td colspan="4">Service unavailable</td></tr>';
+  }
+}
+
+async function saveProfile() {
+  const body = {
+    userId:   state.userId,
+    username: state.username,
+    fullName: document.getElementById('u-name').value.trim(),
+    phone:    document.getElementById('u-phone').value.trim(),
+    address:  document.getElementById('u-addr').value.trim(),
+    email:    '',
+  };
+  try {
+    // Try update first; if 404 → create
+    let r = await fetch(`/api/users/${state.userId}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    if (r.status === 404) {
+      r = await fetch('/api/users', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+    }
+    const d = await r.json();
+    if (d.id) { toast('user-toast', '✓ Profile saved.', 'ok'); loadUsers(); }
+    else toast('user-toast', 'Error saving profile.', 'err');
+  } catch { toast('user-toast', 'Service unavailable.', 'err'); }
+}
+</script>
+</body>
+</html>
